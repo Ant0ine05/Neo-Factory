@@ -1,7 +1,6 @@
-// index.js (mise à jour)
 const express = require('express');
 const cors = require('cors');
-const pool = require('./db'); // On importe le pool de connexion
+const pool = require('./db');
 
 const app = express();
 const port = 3000;
@@ -9,18 +8,16 @@ const port = 3000;
 app.use(cors());
 app.use(express.json());
 
-// 1. Test simple
 app.get('/', (req, res) => {
     res.send('Serveur Neo-Factory en ligne ! 🏭');
 });
 
-// 2. Test RÉEL de la BDD
+// Exemple de requête pour tester la connexion à la base de données
 app.get('/api/test-db', async (req, res) => {
     try {
-        // On demande à PostgreSQL la liste des bâtiments
+
         const result = await pool.query('SELECT * FROM buildings_catalog');
         
-        // On renvoie le résultat au format JSON
         res.json({
             success: true,
             message: "Données récupérées !",
