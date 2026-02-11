@@ -9,9 +9,9 @@ import { RouterLink, RouterView } from 'vue-router'
 <style scoped>
 /* Un petit style pour la barre de menu */
 header {
-  background-color: #333;
+  /* background-color: #333;
   padding: 1rem;
-  text-align: center;
+  text-align: center; */
 }
 
 nav {
