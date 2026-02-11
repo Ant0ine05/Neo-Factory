@@ -8,10 +8,16 @@
             v-for="(tuile, x) in ligne" 
             :key="x" 
             class="tile"
-            :class="{ 'occupied': tuile === 1 }"
+            :class="{ 'occupied': tuile.type !== null }"
             @click="selectionnerCase(x, y)"
             >
-            <!-- <span class="coord" v-if="tuile === 0 && zoom > 0.5">{{ x }},{{ y }}</span> -->
+              <img 
+                v-if="tuile.type" 
+                :src="`/assets/texture/kenney_city/${tuile.type}.png`" 
+                class="building-sprite"
+                alt="building"
+              />
+            <!-- <span class="coord" v-if="tuile.type === null && zoom > 0.5">{{ x }},{{ y }}</span> -->
             </div>
           </div>
         
@@ -23,8 +29,23 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 
+interface Tuile {
+  type: string | null
+}
+
 const tailleMap = 50
-const map = ref(Array.from({ length: tailleMap }, () => Array(tailleMap).fill(0)))
+const batiments = [
+  'building-a', 'building-b', 'building-c', 'building-d', 
+  'building-e', 'building-f', 'building-g', 'building-h',
+  'building-i', 'building-j', 'building-k', 'building-l',
+  'chimney-basic', 'chimney-large', 'detail-tank'
+]
+
+const map = ref<Tuile[][]>(
+  Array.from({ length: tailleMap }, () => 
+    Array.from({ length: tailleMap }, () => ({ type: null }))
+  )
+)
 const zoom = ref(1)
 
 // Utiliser computed pour éviter de recalculer le style à chaque frame
@@ -35,11 +56,19 @@ const sceneStyle = computed(() => ({
 
 const selectionnerCase = (x: number, y: number) => {
   console.log(`Case : ${x}, ${y}`)
-  map.value[y][x] = map.value[y][x] === 0 ? 1 : 0
+  if (map.value[y][x].type === null) {
+    // Placer un bâtiment aléatoire
+    const batimentAleatoire = batiments[Math.floor(Math.random() * batiments.length)]
+    map.value[y][x].type = batimentAleatoire
+  } else {
+    // Enlever le bâtiment
+    map.value[y][x].type = null
+  }
 }
 
 // Debounce du zoom pour réduire les recalculs
 let zoomTimeout: number | null = null
+
 const gererZoom = (event: WheelEvent) => {
   event.preventDefault()
   const delta = event.deltaY > 0 ? -0.1 : 0.1
@@ -124,7 +153,9 @@ const gererZoom = (event: WheelEvent) => {
 .row { 
   display: flex;
   /* Optimisation: éviter les recalculs */
-  contain: layout;
+  /* contain: layout; */
+  transform-style: preserve-3d;
+  pointer-events: none;
 }
 
 .tile {
@@ -136,12 +167,16 @@ const gererZoom = (event: WheelEvent) => {
   outline-offset: -1px; /* Garder l'outline à l'intérieur */
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-end;
   cursor: pointer;
   transition: background-color 0.2s, transform 0.2s;
+  position: relative;
+  /* overflow: visible; */
   /* Optimisation GPU */
   will-change: transform;
   backface-visibility: hidden;
+  transform-style: preserve-3d;
+  pointer-events: auto;
 }
 
 .tile:hover {
@@ -150,9 +185,39 @@ const gererZoom = (event: WheelEvent) => {
 }
 
 .tile.occupied {
-  background-color: #8d6e63;
-  box-shadow: 0px 0px 10px rgba(0,0,0,0.5);
-  transform: translateZ(20px);
+  /* Rend la case verte TOTALEMENT transparente */
+  background-color: transparent; 
+  /* Enlève la bordure verte aussi, sinon on verra un contour moche */
+  outline: none; 
+  box-shadow: none;
+}
+
+.building-sprite {
+  position: absolute;
+  
+  /* 1. On place l'origine de l'image au CENTRE de la tuile */
+  top: 50%;
+  left: 50%;
+  
+  /* 2. On s'assure que l'image est assez grande */
+  width: 100%; /* S'adapte à la largeur de la tuile (40px) */
+  min-width: 40px; /* Sécurité */
+  height: auto;
+  
+  /* 3. La Transformation Propre */
+  transform: 
+    translate(-50%, -50%) 
+    rotateZ(45deg) 
+    rotateX(-60deg) 
+    translateY(-30%) /* Tu peux jouer entre -25% et -35% pour la hauteur */
+    scale(1.25); /* <--- LE SECRET EST ICI : On agrandit pour combler les trous */
+
+  transform-origin: center center;
+  z-index: 100;
+  
+  /* Astuce bonus : Ajoute une transition pour quand tu poses un bâtiment */
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  pointer-events: none;
 }
 
 .coord {
